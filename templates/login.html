@@ -1,0 +1,31 @@
+
+{% extends "base.html" %}
+{% block title %}Acceso administrador{% endblock %}
+{% block content %}
+<main class="login-page">
+    <form class="login-card" method="post">
+        <p class="eyebrow">Acceso privado</p>
+        <h1>⚙️ Administrador</h1>
+        <p>Solo el administrador puede modificar puntos.</p>
+
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% for categoria, mensaje in mensajes %}
+                <div class="flash {{ categoria }}">{{ mensaje }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <label>
+            Usuario
+            <input name="usuario" required autocomplete="username">
+        </label>
+
+        <label>
+            Contraseña
+            <input type="password" name="contrasena" required autocomplete="current-password">
+        </label>
+
+        <button type="submit">Ingresar</button>
+        <a href="{{ url_for('publico') }}">Volver al ranking</a>
+    </form>
+</main>
+{% endblock %}

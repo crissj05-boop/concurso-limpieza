@@ -1,0 +1,105 @@
+
+{% extends "base.html" %}
+{% block title %}Panel administrador{% endblock %}
+{% block content %}
+<header class="hero compact">
+    <div>
+        <p class="eyebrow">{{ configuracion.tienda }}</p>
+        <h1>⚙️ Panel administrador</h1>
+        <p>Semana {{ configuracion.semana }} · {{ configuracion.supervisor }}</p>
+    </div>
+    <div class="header-actions">
+        <a href="{{ url_for('publico') }}">Ver ranking público</a>
+        <a href="{{ url_for('logout') }}">Cerrar sesión</a>
+    </div>
+</header>
+
+<main class="container admin-grid">
+    <section class="panel admin-main">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Control privado</p>
+                <h2>Asignar puntos</h2>
+            </div>
+        </div>
+
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% for categoria, mensaje in mensajes %}
+                <div class="flash {{ categoria }}">{{ mensaje }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="admin-participants">
+            {% for participante in ranking %}
+            <article class="admin-person">
+                <div>
+                    <strong>{{ participante.nombre }}</strong>
+                    <span>{{ participante.puntos }} puntos</span>
+                </div>
+
+                <form method="post" action="{{ url_for('cambiar_puntos') }}" class="point-actions">
+                    <input type="hidden" name="participante_id" value="{{ participante.id }}">
+                    <button name="cambio" value="1">+1</button>
+                    <button name="cambio" value="5">+5</button>
+                    <button name="cambio" value="10">+10</button>
+                    <button name="cambio" value="-1" class="danger">-1</button>
+                </form>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <aside class="admin-side">
+        <section class="panel">
+            <p class="eyebrow">Concurso</p>
+            <h2>Acciones</h2>
+
+            <form method="post" action="{{ url_for('nueva_semana') }}" onsubmit="return confirm('¿Cerrar la semana actual y reiniciar los puntos?')">
+                <button class="wide">🔄 Nueva semana</button>
+            </form>
+
+            <form method="post" action="{{ url_for('reiniciar') }}" onsubmit="return confirm('¿Reiniciar TODO el concurso? Esta acción borra historial y ganadores.')">
+                <button class="wide danger">⚠️ Reiniciar concurso</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <p class="eyebrow">Configuración</p>
+            <h2>Datos de tienda</h2>
+
+            <form method="post" action="{{ url_for('actualizar_configuracion') }}" class="stack-form">
+                <label>
+                    Tienda
+                    <input name="tienda" value="{{ configuracion.tienda }}">
+                </label>
+
+                <label>
+                    Supervisor
+                    <input name="supervisor" value="{{ configuracion.supervisor }}">
+                </label>
+
+                <button>Guardar cambios</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <p class="eyebrow">Últimos cambios</p>
+            <h2>Movimientos</h2>
+
+            <div class="activity">
+                {% for movimiento in movimientos %}
+                <article>
+                    <strong>{{ movimiento.participante }}</strong>
+                    <span class="{{ 'positive' if movimiento.cambio > 0 else 'negative' }}">
+                        {{ '+' if movimiento.cambio > 0 else '' }}{{ movimiento.cambio }}
+                    </span>
+                    <small>{{ movimiento.fecha.strftime('%d/%m/%Y %H:%M') }}</small>
+                </article>
+                {% else %}
+                <p>Sin movimientos.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </aside>
+</main>
+{% endblock %}

@@ -1,0 +1,144 @@
+
+{% extends "base.html" %}
+{% block title %}Ranking público{% endblock %}
+{% block content %}
+<header class="hero">
+    <div class="brand">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" onerror="this.style.display='none'">
+        <div>
+            <p class="eyebrow">{{ configuracion.tienda }}</p>
+            <h1>🏆 Concurso de Limpieza</h1>
+            <p>Semana <span id="semana">{{ configuracion.semana }}</span> · Supervisor: {{ configuracion.supervisor }}</p>
+        </div>
+    </div>
+    <a class="admin-link" href="{{ url_for('login') }}">Administrador</a>
+</header>
+
+<main class="container">
+    <section class="leader-card">
+        <p>👑 Líder actual</p>
+        <h2 id="lider-nombre">
+            {% if ranking and ranking[0].puntos > 0 %}{{ ranking[0].nombre }}{% else %}Sin líder{% endif %}
+        </h2>
+        <strong id="lider-puntos">
+            {% if ranking and ranking[0].puntos > 0 %}{{ ranking[0].puntos }} puntos{% else %}0 puntos{% endif %}
+        </strong>
+    </section>
+
+    <section class="podium" id="podium">
+        {% for posicion in [1, 0, 2] %}
+            {% if ranking|length > posicion %}
+            <article class="podium-card place-{{ posicion + 1 }}">
+                <span class="medal">{{ ["🥇", "🥈", "🥉"][posicion] }}</span>
+                <h3>{{ ranking[posicion].nombre }}</h3>
+                <p>{{ ranking[posicion].puntos }} puntos</p>
+            </article>
+            {% endif %}
+        {% endfor %}
+    </section>
+
+    <section class="panel">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Clasificación</p>
+                <h2>Ranking en tiempo real</h2>
+            </div>
+            <span id="actualizado">Actualizando…</span>
+        </div>
+
+        <div id="ranking" class="ranking-list">
+            {% for participante in ranking %}
+            <article class="ranking-row">
+                <span class="position">{{ loop.index }}</span>
+                <div class="participant">
+                    <strong>{{ participante.nombre }}</strong>
+                    <div class="progress">
+                        <span style="width: {{ (participante.puntos / (ranking[0].puntos if ranking and ranking[0].puntos > 0 else 1) * 100) | round }}%"></span>
+                    </div>
+                </div>
+                <strong>{{ participante.puntos }}</strong>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Historial</p>
+                <h2>Ganadores semanales</h2>
+            </div>
+        </div>
+
+        <div class="winners">
+            {% if ganadores %}
+                {% for ganador in ganadores %}
+                <article>
+                    <span>Semana {{ ganador.semana }}</span>
+                    <strong>🏆 {{ ganador.ganador }}</strong>
+                    <small>{{ ganador.puntos }} puntos</small>
+                </article>
+                {% endfor %}
+            {% else %}
+                <p>Aún no hay ganadores registrados.</p>
+            {% endif %}
+        </div>
+    </section>
+</main>
+
+<script>
+async function refrescarRanking() {
+    try {
+        const respuesta = await fetch("/api/ranking", { cache: "no-store" });
+        const datos = await respuesta.json();
+        const ranking = datos.ranking;
+        const maximo = ranking.length && ranking[0].puntos > 0 ? ranking[0].puntos : 1;
+
+        document.getElementById("semana").textContent = datos.semana;
+        document.getElementById("actualizado").textContent = "Actualizado: " + datos.actualizado;
+
+        const liderNombre = document.getElementById("lider-nombre");
+        const liderPuntos = document.getElementById("lider-puntos");
+
+        if (ranking.length && ranking[0].puntos > 0) {
+            liderNombre.textContent = ranking[0].nombre;
+            liderPuntos.textContent = ranking[0].puntos + " puntos";
+        } else {
+            liderNombre.textContent = "Sin líder";
+            liderPuntos.textContent = "0 puntos";
+        }
+
+        const medallas = ["🥇", "🥈", "🥉"];
+        const ordenPodio = [1, 0, 2];
+
+        document.getElementById("podium").innerHTML = ordenPodio
+            .filter(indice => ranking[indice])
+            .map(indice => `
+                <article class="podium-card place-${indice + 1}">
+                    <span class="medal">${medallas[indice]}</span>
+                    <h3>${ranking[indice].nombre}</h3>
+                    <p>${ranking[indice].puntos} puntos</p>
+                </article>
+            `).join("");
+
+        document.getElementById("ranking").innerHTML = ranking.map((persona, indice) => `
+            <article class="ranking-row">
+                <span class="position">${indice + 1}</span>
+                <div class="participant">
+                    <strong>${persona.nombre}</strong>
+                    <div class="progress">
+                        <span style="width:${Math.round(persona.puntos / maximo * 100)}%"></span>
+                    </div>
+                </div>
+                <strong>${persona.puntos}</strong>
+            </article>
+        `).join("");
+    } catch (error) {
+        document.getElementById("actualizado").textContent = "Sin conexión";
+    }
+}
+
+refrescarRanking();
+setInterval(refrescarRanking, 5000);
+</script>
+{% endblock %}
